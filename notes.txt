@@ -1,0 +1,11 @@
+regles
+chat donc plus rapide souris tourne plus vite$
+eviter bug du la souris qui tourne en rond
+
+peut etre rajouter mur ou seule la souris peut passer en dessous
+mur aux bord de la fenetres
+obstacles ou seule la souris peut passer en dessous 
+
+parametrable juste avant comme vitesse du chat virage etc (la souris tourne plus vite et beaucoup plus sérré que le chat)
+
+la souris peut avoir un point ou quelque part sur le bord ou elle est teleporter de l'autre coté (porte)

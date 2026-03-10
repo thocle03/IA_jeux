@@ -1,0 +1,224 @@
+import pygame
+import math
+
+WIDTH, HEIGHT = 1600, 800
+FPS = 60
+
+M = 1.7
+
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+RED = (255, 0, 0)
+BLUE = (0, 0, 255)
+
+obstacles = [
+    pygame.Rect(600, 250, 250, 50),
+    pygame.Rect(810, 350, 40, 100),
+    pygame.Rect(142, 612, 40, 150),
+    pygame.Rect(500, 650, 200, 20),
+    pygame.Rect(400, 350, 40, 80),
+    pygame.Rect(75, 50, 20, 130),
+    
+    
+]
+portes = [
+    pygame.Rect(10, 10, 30, 30),
+    pygame.Rect(1550, 750, 30, 30),
+]
+
+def pb(x):
+    if x < 0.5:
+        return 0.
+    elif x > 1.:
+        return 1.
+    else:
+        return 2.*x - 1.
+
+def ps(x):
+    if x < 0. or x > 1.:
+        return 0.
+    elif x < 0.5:
+        return 2.*x
+    else:
+        return 2. - 2.*x
+
+def nb(x):
+    return pb(-x)
+
+def ns(x):
+    return ps(-x)
+
+def ze(x):
+    if abs(x) > 0.5:
+        return 0.
+    else:
+        return 1. - 2.*abs(x)
+
+def anyf(x):
+    return 1.
+
+rch = [(pb, -2.), (ps, -1.), (ze, 0.), (ns, 1.), (nb, 2.)]
+rsr = [(pb, 0.1), (ps, 0.5), (ze, 1.), (ns, -0.5), (nb, -0.1)]
+
+def sugeno(a, br):
+    c = 0.
+    sc = 0.
+    for mu, cc in br:
+        c += mu(a) * cc
+        sc += mu(a)
+    return 0. if sc == 0. else c / sc
+
+class Entity:
+    def __init__(self, x, y, direction, color, speed, turn):
+        self.x = x
+        self.y = y
+        self.direction = direction
+        self.color = color
+        self.speed = speed
+        self.turn = turn
+
+    def move(self):
+        self.x += self.speed * math.cos(self.direction)
+        self.y += self.speed * math.sin(self.direction)
+
+    def draw(self, screen, radius):
+        pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), radius)
+        dx = int(self.x + 20 * math.cos(self.direction))
+        dy = int(self.y + 20 * math.sin(self.direction))
+        pygame.draw.line(screen, self.color, (int(self.x), int(self.y)), (dx, dy), 2)
+
+def angle(xc, yc, xs, ys):
+    if xs == xc:
+        return math.pi/2 if ys > yc else -math.pi/2
+    a = math.atan((ys - yc) / (xs - xc))
+    if xs < xc:
+        return a + math.pi if ys > yc else a - math.pi
+    else:
+        return a
+
+def keep_in_bounds(e):
+    if e.x <= 0 or e.x >= WIDTH:
+        e.direction = math.pi - e.direction
+    if e.y <= 0 or e.y >= HEIGHT:
+        e.direction = -e.direction
+    e.x = max(0, min(WIDTH, e.x))
+    e.y = max(0, min(HEIGHT, e.y))
+
+def block_obstacles(e, prevx, prevy):
+    r = pygame.Rect(e.x-10, e.y-10, 20, 20)
+    for o in obstacles:
+        if r.colliderect(o):
+            e.x = prevx
+            e.y = prevy
+            return
+
+def dist(x1, y1, x2, y2):
+    return math.hypot(x1 - x2, y1 - y2)
+
+def main():
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption("")
+    clock = pygame.time.Clock()
+
+    placing = True
+    positions = []
+    while placing:
+        screen.fill(WHITE)
+        for o in obstacles:
+            pygame.draw.rect(screen, BLACK, o)
+        for o in portes:
+            pygame.draw.rect(screen, (150, 67, 34), o)
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                positions.append(pygame.mouse.get_pos())
+                if len(positions) == 2:
+                    placing = False
+        for i, pos in enumerate(positions):
+            color = BLUE if i == 0 else RED
+            pygame.draw.circle(screen, color, pos, 6)
+        pygame.display.flip()
+        clock.tick(FPS)
+
+    (xc, yc), (xs, ys) = positions
+    xc, yc, xs, ys = float(xc), float(yc), float(xs), float(ys)
+    dc = math.atan2(ys - yc, xs - xc)
+    ds = math.atan2(yc - ys, xc - xs)
+
+    chat = Entity(xc, yc, dc, BLUE, 4*M, 0.7/M)
+    souris = Entity(xs, ys, ds, RED, 4, 0.7)
+
+    running = True
+    max_steps = 1500
+    step = 0
+    while running and step < max_steps:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+        screen.fill(WHITE)
+
+        for o in obstacles:
+            pygame.draw.rect(screen, BLACK, o)
+            
+        for o in portes:
+            pygame.draw.rect(screen, (150, 67, 34), o)
+
+        dx = souris.x - chat.x
+        dy = souris.y - chat.y
+        target_angle = math.atan2(dy, dx)
+        diff = (target_angle - chat.direction + math.pi) % (2 * math.pi) - math.pi
+        if abs(diff) > chat.turn:
+            chat.direction += chat.turn if diff > 0 else -chat.turn
+        else:
+            chat.direction = target_angle
+
+        d_chat = dist(chat.x, chat.y, souris.x, souris.y)
+
+        porte_cible = None
+        if d_chat < 150:
+            for p in portes:
+                if dist(souris.x, souris.y, p.centerx, p.centery) < 200:
+                    porte_cible = p
+                    break
+
+        if porte_cible:
+            angle_porte = math.atan2(porte_cible.centery - souris.y,
+                                    porte_cible.centerx - souris.x)
+            diff = (angle_porte - souris.direction + math.pi) % (2*math.pi) - math.pi
+            souris.direction += max(-souris.turn, min(souris.turn, diff))
+        else:
+            a = (chat.direction - souris.direction) / math.pi
+            souris.direction += souris.turn * sugeno(a, rsr)
+
+        prevx, prevy = chat.x, chat.y
+        chat.move()
+        keep_in_bounds(chat)
+        block_obstacles(chat, prevx, prevy)
+        if chat.x == prevx and chat.y == prevy:
+            chat.direction += math.pi/4
+
+        souris.move()
+        keep_in_bounds(souris)
+        if portes[0].collidepoint(souris.x, souris.y):
+            souris.x, souris.y = portes[1].centerx - 100, portes[1].centery
+            print("la souris prend une Porte !")
+        elif portes[1].collidepoint(souris.x, souris.y):
+            souris.x, souris.y = portes[0].centerx + 100, portes[0].centery
+            print("la souris prend une Porte !")
+
+        chat.draw(screen, 10)
+        souris.draw(screen, 7)
+
+        if abs(chat.x - souris.x) + abs(chat.y - souris.y) < 12:
+            running = False
+
+        pygame.display.flip()
+        clock.tick(FPS)
+        step += 1
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
