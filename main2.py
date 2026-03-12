@@ -4,26 +4,36 @@ import math
 WIDTH, HEIGHT = 1600, 800
 FPS = 60
 
-M = 1.7
+M = 1.8
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 RED = (255, 0, 0)
 BLUE = (0, 0, 255)
 
+
 obstacles = [
     pygame.Rect(600, 250, 250, 50),
     pygame.Rect(810, 350, 40, 100),
     pygame.Rect(142, 612, 40, 150),
     pygame.Rect(500, 650, 200, 20),
-    pygame.Rect(400, 350, 40, 80),
+    pygame.Rect(400, 250, 30, 200),
     pygame.Rect(75, 50, 20, 130),
-    
-    
+    pygame.Rect(1500, 650, 20, 130),
+    pygame.Rect(1200, 200, 20, 150),
+    pygame.Rect(1300, 50, 80, 20),
+    pygame.Rect(700, 50, 20, 80),
+    pygame.Rect(1100, 500, 30, 150),
 ]
 portes = [
     pygame.Rect(10, 10, 30, 30),
     pygame.Rect(1550, 750, 30, 30),
+]
+
+fromage = [
+    pygame.Rect(250, 250, 20, 20),
+    pygame.Rect(1300, 650, 20, 20),
+    pygame.Rect(750, 350, 20, 20),
 ]
 
 def pb(x):
@@ -115,6 +125,16 @@ def block_obstacles(e, prevx, prevy):
 def dist(x1, y1, x2, y2):
     return math.hypot(x1 - x2, y1 - y2)
 
+def fromage_plus_proche(x, y):
+    meilleur = None
+    dmin = float("inf")
+    for f in fromage:
+        d = dist(x, y, f.centerx, f.centery)
+        if d < dmin:
+            dmin = d
+            meilleur = f
+    return meilleur
+
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -129,6 +149,8 @@ def main():
             pygame.draw.rect(screen, BLACK, o)
         for o in portes:
             pygame.draw.rect(screen, (150, 67, 34), o)
+        for f in fromage:
+            pygame.draw.rect(screen, (255, 215, 0), f)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
@@ -149,7 +171,7 @@ def main():
     ds = math.atan2(yc - ys, xc - xs)
 
     chat = Entity(xc, yc, dc, BLUE, 4*M, 0.7/M)
-    souris = Entity(xs, ys, ds, RED, 4, 0.7)
+    souris = Entity(xs, ys, ds, RED, 4, 1.5)
 
     running = True
     max_steps = 1500
@@ -162,7 +184,8 @@ def main():
 
         for o in obstacles:
             pygame.draw.rect(screen, BLACK, o)
-            
+        for f in fromage:
+            pygame.draw.rect(screen, (255, 215, 0), f)
         for o in portes:
             pygame.draw.rect(screen, (150, 67, 34), o)
 
@@ -176,11 +199,15 @@ def main():
             chat.direction = target_angle
 
         d_chat = dist(chat.x, chat.y, souris.x, souris.y)
+        if d_chat < 250:
+            souris.speed = 6
+        else:
+            souris.speed = 4
 
         porte_cible = None
-        if d_chat < 150:
+        if d_chat < 200:
             for p in portes:
-                if dist(souris.x, souris.y, p.centerx, p.centery) < 200:
+                if dist(souris.x, souris.y, p.centerx, p.centery) < 350:
                     porte_cible = p
                     break
 
@@ -189,16 +216,31 @@ def main():
                                     porte_cible.centerx - souris.x)
             diff = (angle_porte - souris.direction + math.pi) % (2*math.pi) - math.pi
             souris.direction += max(-souris.turn, min(souris.turn, diff))
+
+        elif d_chat > 250:
+            f = fromage_plus_proche(souris.x, souris.y)
+            if f:
+                angle_fromage = math.atan2(f.centery - souris.y,
+                                        f.centerx - souris.x)
+                diff = (angle_fromage - souris.direction + math.pi) % (2*math.pi) - math.pi
+                souris.direction += max(-souris.turn, min(souris.turn, diff))
+
         else:
             a = (chat.direction - souris.direction) / math.pi
             souris.direction += souris.turn * sugeno(a, rsr)
+            
+        for f in fromage[:]:
+            if pygame.Rect(souris.x-5, souris.y-5, 10, 10).colliderect(f):
+                fromage.remove(f)
+                print("fromage mangé !")
+                
 
         prevx, prevy = chat.x, chat.y
         chat.move()
         keep_in_bounds(chat)
         block_obstacles(chat, prevx, prevy)
         if chat.x == prevx and chat.y == prevy:
-            chat.direction += math.pi/4
+            chat.direction += math.pi/2
 
         souris.move()
         keep_in_bounds(souris)
@@ -211,14 +253,20 @@ def main():
 
         chat.draw(screen, 10)
         souris.draw(screen, 7)
+        
+        if fromage == []:
+            print("la souris a mangé tout le fromage !")
+            running = False
 
         if abs(chat.x - souris.x) + abs(chat.y - souris.y) < 12:
             running = False
+            print("le chat a attrapé la souris !")
 
         pygame.display.flip()
         clock.tick(FPS)
         step += 1
     pygame.quit()
+    print ("Fin du jeu.")
 
 if __name__ == "__main__":
     main()

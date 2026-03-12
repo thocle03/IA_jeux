@@ -9,3 +9,19 @@ obstacles ou seule la souris peut passer en dessous
 parametrable juste avant comme vitesse du chat virage etc (la souris tourne plus vite et beaucoup plus sérré que le chat)
 
 la souris peut avoir un point ou quelque part sur le bord ou elle est teleporter de l'autre coté (porte)
+
+vitesse qui change pour la souris si le chat arrive 
+
+souris tourne plus facilement
+
+chat plus en ligne droite 
+souris plus en zigue zague
+
+plusieurs chats et souris 
+
+quand la souris fuie elle essaye de se diriger vers les blocs noirs pour echapper au chat
+
+
+
+captures d'ecran et explication de comment ca marche
+resultats
