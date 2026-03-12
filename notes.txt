@@ -21,7 +21,12 @@ plusieurs chats et souris
 
 quand la souris fuie elle essaye de se diriger vers les blocs noirs pour echapper au chat
 
-
+afficher les trajectoires 
 
 captures d'ecran et explication de comment ca marche
 resultats
+
+probleme 
+algo pour resoudre probleme 
+copie d'ecran 
+on imprime ca
